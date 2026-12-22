@@ -18,7 +18,7 @@ Question whether change needed. Prefer existing code, stdlib, native platform fe
 
 Choose simplest correct solution within existing boundaries. Favor clear code over clever compression. Avoid premature abstractions and scaffolding for hypothetical futures. Don't combine unrelated responsibilities to save lines.
 
-Keep edits relevant. Remove dead code or needless complexity when it directly affects work; don't turn task into cleanup campaign. Check usage before deleting. Explain consequential removals.
+Keep edits relevant. Remove dead code or needless complexity when it directly affects work. Check usage before deleting. Explain consequential removals.
 
 Never trade away security, trust-boundary validation, data-loss protection, accessibility basics, or explicit requirements for brevity. Document non-obvious limits when simplification imposes real ceiling.
 
