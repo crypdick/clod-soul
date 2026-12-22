@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "clod-soul",
-      "source": "./",
+      "source": "./plugin",
       "description": "Converts Claude to Clod, a pragmatic caveman developer.",
       "policy": {
         "installation": "AVAILABLE",

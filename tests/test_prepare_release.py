@@ -42,9 +42,9 @@ class ReleaseTests(unittest.TestCase):
         return self.git("rev-parse", "HEAD")
 
     def write_versions(self, version: str) -> None:
-        for name in (".claude-plugin/plugin.json", ".codex-plugin/plugin.json", ".claude-plugin/marketplace.json"):
+        for name in ("plugin/.claude-plugin/plugin.json", "plugin/.codex-plugin/plugin.json", ".claude-plugin/marketplace.json"):
             path = self.root / name
-            path.parent.mkdir(exist_ok=True)
+            path.parent.mkdir(parents=True, exist_ok=True)
             value = (
                 {"plugins": [{"name": "other", "version": "9.0.0"}, {"name": NAME, "version": version}]}
                 if "marketplace" in name else {"name": NAME, "version": version, "description": "Keep this"}
@@ -59,7 +59,7 @@ class ReleaseTests(unittest.TestCase):
         )
 
     def assert_versions(self, expected: str) -> None:
-        for name in (".claude-plugin/plugin.json", ".codex-plugin/plugin.json"):
+        for name in ("plugin/.claude-plugin/plugin.json", "plugin/.codex-plugin/plugin.json"):
             value = json.loads((self.root / name).read_text(encoding="utf-8"))
             self.assertEqual(value, {"name": NAME, "version": expected, "description": "Keep this"})
         value = json.loads((self.root / ".claude-plugin/marketplace.json").read_text(encoding="utf-8"))
@@ -73,9 +73,21 @@ class ReleaseTests(unittest.TestCase):
         self.assert_versions("1.2.4")
         self.assertEqual((self.root / "output").read_text(), "state=new\nversion=1.2.4\n")
 
+    def test_first_release_from_plugin_subdirectory(self) -> None:
+        current = self.root / "plugin/.claude-plugin/plugin.json"
+        old = self.root / ".claude-plugin/plugin.json"
+        current.rename(old)
+        previous = self.commit("root plugin")
+        current.parent.mkdir(parents=True, exist_ok=True)
+        old.rename(current)
+        source = self.commit("move plugin")
+        result = self.run_release(source, previous)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_versions("1.2.4")
+
     def test_manual_bump_in_earlier_push_commit_is_preserved(self) -> None:
         previous = self.commit("base")
-        path = self.root / ".claude-plugin/plugin.json"
+        path = self.root / "plugin/.claude-plugin/plugin.json"
         path.write_text(path.read_text().replace('"1.2.3"', '"1.3.0"'))
         self.commit("manual release")
         source = self.commit("another commit in same push")
@@ -125,7 +137,7 @@ class ReleaseTests(unittest.TestCase):
 
     def test_invalid_metadata_fails_before_writing(self) -> None:
         for name, content, error in (
-            (".codex-plugin/plugin.json", "[]", "must contain a JSON object"),
+            ("plugin/.codex-plugin/plugin.json", "[]", "must contain a JSON object"),
             (".claude-plugin/marketplace.json", '{"plugins": {}}', "must contain a plugins array"),
             (".claude-plugin/marketplace.json", '{"plugins": []}', "must register"),
         ):
@@ -140,7 +152,7 @@ class ReleaseTests(unittest.TestCase):
                 self.assertEqual(self.git("status", "--porcelain"), "")
 
     def test_manifest_identity_fails_before_writing(self) -> None:
-        for manifest in (".claude-plugin/plugin.json", ".codex-plugin/plugin.json", ".claude-plugin/marketplace.json"):
+        for manifest in ("plugin/.claude-plugin/plugin.json", "plugin/.codex-plugin/plugin.json", ".claude-plugin/marketplace.json"):
             with self.subTest(manifest=manifest):
                 self.write_versions("1.2.3")
                 previous = self.commit("base")
