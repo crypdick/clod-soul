@@ -9,9 +9,20 @@ import tempfile
 import unittest
 
 
+ROOT = Path(__file__).resolve().parents[1]
+PLUGIN = ROOT / "plugin"
+
+
 class HookTests(unittest.TestCase):
+    def test_marketplace_installs_only_the_plugin_directory(self):
+        marketplace = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text())
+        source = ROOT / marketplace["plugins"][0]["source"]
+        self.assertEqual(source, PLUGIN)
+        for manifest in (".claude-plugin/plugin.json", ".codex-plugin/plugin.json"):
+            self.assertEqual(json.loads((source / manifest).read_text())["name"], "clod-soul")
+
     def test_installed_hooks_deliver_complete_soul(self):
-        source = Path(__file__).resolve().parents[1]
+        source = PLUGIN
         expected = (source / "SOUL.md").read_text(encoding="utf-8")
         with tempfile.TemporaryDirectory() as directory:
             installed = Path(directory) / "plugin with spaces"
@@ -36,7 +47,7 @@ class HookTests(unittest.TestCase):
                     })
 
     def test_prompt_submit_reasserts_tone_each_turn(self):
-        source = Path(__file__).resolve().parents[1]
+        source = PLUGIN
         config = json.loads((source / "hooks/hooks.json").read_text())
         command = config["hooks"]["UserPromptSubmit"][0]["hooks"][0]["command"]
         env = dict(os.environ, CLAUDE_PLUGIN_ROOT=str(source))
@@ -50,7 +61,7 @@ class HookTests(unittest.TestCase):
         self.assertLess(len(output["additionalContext"]), 500)
 
     def test_invalid_input_produces_no_context(self):
-        script = Path(__file__).resolve().parents[1] / "hooks/inject.py"
+        script = PLUGIN / "hooks/inject.py"
         for payload in ('{}', 'not json', '{"hook_event_name": "Stop"}'):
             with self.subTest(payload=payload):
                 result = subprocess.run(

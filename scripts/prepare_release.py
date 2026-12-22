@@ -7,7 +7,7 @@ import re
 import subprocess
 from pathlib import Path
 
-PLUGIN = Path(".claude-plugin/plugin.json")
+PLUGIN = Path("plugin/.claude-plugin/plugin.json")
 
 
 def _git(*args: str) -> str:
@@ -46,13 +46,15 @@ def _version(manifest: dict[str, object]) -> str:
 
 
 def _prepare_version(previous: str) -> str:
-    # NOTE: README.md names .claude-plugin/plugin.json as the version source of truth.
-    paths = [PLUGIN, Path(".codex-plugin/plugin.json"), Path(".claude-plugin/marketplace.json")]
+    # NOTE: README.md names plugin/.claude-plugin/plugin.json as the version source of truth.
+    paths = [PLUGIN, Path("plugin/.codex-plugin/plugin.json"), Path(".claude-plugin/marketplace.json")]
     manifests = [_read_json(path) for path in paths]
     if any(manifest.get("name") != "clod-soul" for manifest in manifests[:2]):
         raise ValueError("plugin manifests must be named clod-soul")
     current = _version(manifests[0])
-    baseline = _version(json.loads(_git("show", f"{previous}:{PLUGIN}")))
+    # The release that moves the plugin must compare against the old root manifest.
+    previous_manifest = _git("ls-tree", "--name-only", previous, "--", str(PLUGIN)) or ".claude-plugin/plugin.json"
+    baseline = _version(json.loads(_git("show", f"{previous}:{previous_manifest}")))
     current_parts, baseline_parts = _parts(current), _parts(baseline)
     if current_parts < baseline_parts:
         raise ValueError(f"version decreased from {baseline} to {current}")

@@ -18,11 +18,15 @@ codex plugin marketplace add crypdick/clod-soul && codex plugin add clod-soul@cl
 
 ## Development and releases
 
+Both marketplaces install `./plugin`. Keep the package below the repository
+root: Codex hashes the installed directory for hook trust, including any
+`.git` metadata. After an update, review the changed hooks in `/hooks`.
+
 Run `python3 -m unittest discover -s tests -v` before committing.
 After checks pass for a push to `main`, CI increments the patch version and
-pushes a `Release X.Y.Z` commit. `.claude-plugin/plugin.json` owns the version;
-CI synchronizes `.codex-plugin/plugin.json` and the marketplace entry.
-To choose a manual release, increase the version in `.claude-plugin/plugin.json`
+pushes a `Release X.Y.Z` commit. `plugin/.claude-plugin/plugin.json` owns the version;
+CI synchronizes `plugin/.codex-plugin/plugin.json` and the marketplace entry.
+To choose a manual release, increase the version in `plugin/.claude-plugin/plugin.json`
 before committing. CI preserves increases anywhere in the push. Feature branches
 and pull requests run checks without releasing. Retries reuse the release commit,
 and superseded pushes skip release.
