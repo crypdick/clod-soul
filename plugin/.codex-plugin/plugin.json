@@ -1,6 +1,6 @@
 {
   "name": "clod-soul",
-  "version": "0.2.9",
+  "version": "0.2.10",
   "description": "Automatically inject a pragmatic senior-developer soul into Codex sessions.",
   "author": {
     "name": "Ricardo Decal"
